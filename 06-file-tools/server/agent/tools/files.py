@@ -58,6 +58,19 @@ def write_file(args: WriteFileArgs) -> str:
     return f"Wrote {len(args.content)} characters to {args.path}"
 
 
+class AppendFileArgs(BaseModel):
+    path: str = Field(description="The file, relative to the workspace")
+    content: str = Field(description="The text to add to the end of the file")
+
+
+def append_file(args: AppendFileArgs) -> str:
+    file = safe_path(args.path)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("a", encoding="utf-8") as handle:
+        handle.write(args.content)
+    return f"Appended {len(args.content)} characters to {args.path}"
+
+
 list_files_tool = Tool(
     name="list_files",
     description="List the files and folders in a folder of the workspace. Folders end with /",
@@ -80,4 +93,11 @@ write_file_tool = Tool(
     ),
     args=WriteFileArgs,
     execute=write_file,
+)
+
+append_file_tool = Tool(
+    name="append_file",
+    description="Add text to the end of a text file in the workspace without replacing its contents",
+    args=AppendFileArgs,
+    execute=append_file,
 )

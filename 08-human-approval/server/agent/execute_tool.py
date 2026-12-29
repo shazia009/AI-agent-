@@ -32,7 +32,13 @@ def execute_tool(
         return f"Invalid arguments for {name}: {error}"
 
     # Risky tools wait here until a person answers.
-    if tool.needs_approval and not approve(name, checked_args.model_dump()):
+    needs_approval = tool.needs_approval
+    if tool.approval_condition is not None:
+        try:
+            needs_approval = tool.approval_condition(checked_args)
+        except ValueError as error:
+            return f"Error running {name}: {error}"
+    if needs_approval and not approve(name, checked_args.model_dump()):
         return DENIED
 
     # A tool that fails must not crash the agent. We tell the model what went

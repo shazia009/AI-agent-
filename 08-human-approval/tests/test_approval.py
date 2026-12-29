@@ -26,6 +26,30 @@ def test_no_changes_nothing(workspace):
     assert (workspace / "todo.txt").read_text() == "Buy milk"
 
 
+def test_new_file_does_not_need_approval(workspace):
+    def should_not_be_asked(name, args):
+        raise AssertionError("Creating a new file should not ask")
+
+    execute_tool(
+        "write_file",
+        {"path": "new.txt", "content": "Hello"},
+        approve=should_not_be_asked,
+    )
+
+    assert (workspace / "new.txt").read_text() == "Hello"
+
+
+def test_replacing_existing_file_needs_approval(workspace):
+    result = execute_tool(
+        "write_file",
+        {"path": "todo.txt", "content": "New content"},
+        approve=lambda name, args: False,
+    )
+
+    assert result == DENIED
+    assert (workspace / "todo.txt").read_text() == "Buy milk"
+
+
 def test_nobody_to_ask_means_no(workspace):
     assert execute_tool("delete_file", {"path": "todo.txt"}) == DENIED
     assert (workspace / "todo.txt").exists()
@@ -38,9 +62,9 @@ def test_the_person_sees_exactly_what_will_run():
         asked.append((name, args))
         return False
 
-    execute_tool("write_file", {"path": "a.txt", "content": "Hello"}, approve=approve)
+    execute_tool("write_file", {"path": "todo.txt", "content": "Hello"}, approve=approve)
 
-    assert asked == [("write_file", {"path": "a.txt", "content": "Hello"})]
+    assert asked == [("write_file", {"path": "todo.txt", "content": "Hello"})]
 
 
 def test_reading_never_asks():

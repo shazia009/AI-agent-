@@ -51,6 +51,12 @@ class WriteFileArgs(BaseModel):
     content: str = Field(description="The full new content of the file")
 
 
+def write_file_needs_approval(args: BaseModel) -> bool:
+    if not isinstance(args, WriteFileArgs):
+        raise TypeError("write_file requires WriteFileArgs")
+    return safe_path(args.path).is_file()
+
+
 def write_file(args: WriteFileArgs) -> str:
     file = safe_path(args.path)
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -93,6 +99,7 @@ write_file_tool = Tool(
     args=WriteFileArgs,
     execute=write_file,
     needs_approval=True,
+    approval_condition=write_file_needs_approval,
 )
 
 delete_file_tool = Tool(

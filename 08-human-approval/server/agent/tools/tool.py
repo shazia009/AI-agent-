@@ -17,6 +17,7 @@ class Tool:
     args: type[BaseModel]
     execute: Callable[[BaseModel], str]
     needs_approval: bool = False  # True: a person must say yes before it runs
+    approval_condition: Callable[[BaseModel], bool] | None = None
 
     # What the model sees: the name, the description and the schema, never the code.
     def definition(self) -> dict:

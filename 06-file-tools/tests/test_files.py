@@ -20,6 +20,15 @@ def test_write_then_read(workspace):
     assert execute_tool("read_file", {"path": "notes/today.txt"}) == "Hello"
 
 
+def test_append_file_preserves_existing_content(workspace):
+    (workspace / "notes").mkdir()
+    (workspace / "notes" / "today.txt").write_text("Buy milk\n")
+
+    execute_tool("append_file", {"path": "notes/today.txt", "content": "Water the plants"})
+
+    assert (workspace / "notes" / "today.txt").read_text() == "Buy milk\nWater the plants"
+
+
 def test_list_marks_folders(workspace):
     (workspace / "notes").mkdir()
     (workspace / "config.json").write_text("{}")
@@ -44,11 +53,15 @@ def test_cannot_leave_the_workspace(workspace, path):
 
     assert "outside the workspace" in execute_tool("read_file", {"path": path})
     assert "outside the workspace" in execute_tool("write_file", {"path": path, "content": "x"})
+    assert "outside the workspace" in execute_tool("append_file", {"path": path, "content": "x"})
     assert secret.read_text() == "the key"
 
 
 def test_cannot_leave_through_a_link(workspace):
     (workspace.parent / "secret.txt").write_text("the key")
-    (workspace / "link.txt").symlink_to(workspace.parent / "secret.txt")
+    try:
+        (workspace / "link.txt").symlink_to(workspace.parent / "secret.txt")
+    except OSError as error:
+        pytest.skip(f"Symlink creation is not permitted: {error}")
 
     assert "outside the workspace" in execute_tool("read_file", {"path": "link.txt"})
